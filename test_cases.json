@@ -1,0 +1,254 @@
+[
+    {
+        "id": "TC01",
+        "message": "Dzień dobry, czy klej BP-KLJ-02 nadaje się na taras pod ogrzewanie podłogowe i jaki jest maksymalny format płytek?",
+        "expected_category": "pytanie_techniczne",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-KLJ-02"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "karty_techniczne_chemii.pdf"
+        ]
+    },
+    {
+        "id": "TC02",
+        "message": "Jaki klej z oferty polecacie do dużego gresu powyżej 80x80 cm na zewnątrz — czy wystarczy BP-KLJ-01, czy potrzebny jest BP-KLJ-03?",
+        "expected_category": "pytanie_techniczne",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-KLJ-01",
+            "BP-KLJ-03"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "karty_techniczne_chemii.pdf"
+        ]
+    },
+    {
+        "id": "TC03",
+        "message": "Czy BP-KLJ-02 sprawdzi się do małej glazury ściennej 30x60 cm wewnątrz suchego pomieszczenia?",
+        "expected_category": "pytanie_techniczne",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-KLJ-02"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "karty_techniczne_chemii.pdf"
+        ]
+    },
+    {
+        "id": "TC04",
+        "message": "Który klej do płytek w Waszej ofercie posiada klasę odkształcalności C2TE S1?",
+        "expected_category": "pytanie_techniczne",
+        "expected_priority": "normalny",
+        "expected_skus": [],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "karty_techniczne_chemii.pdf",
+            "katalog_produktow_2026.pdf"
+        ]
+    },
+    {
+        "id": "TC05",
+        "message": "Proszę o wycenę netto za 10 worków kleju BP-KLJ-01 oraz informację o dostępności na magazynie.",
+        "expected_category": "wycena",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-KLJ-01"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": 10,
+        "expected_sources": [
+            "katalog_produktow_2026.pdf",
+            "karty_techniczne_chemii.pdf"
+        ]
+    },
+    {
+        "id": "TC06",
+        "message": "Dzień dobry, potrzebuję 15 worków kleju BP-KLJ-03. Jaka będzie cena netto i czas wysyłki?",
+        "expected_category": "wycena",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-KLJ-03"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": 15,
+        "expected_sources": [
+            "katalog_produktow_2026.pdf",
+            "karty_techniczne_chemii.pdf"
+        ]
+    },
+    {
+        "id": "TC07",
+        "message": "Ile wyniesie koszt netto za 4 puszki farby ceramicznej BP-FRB-02 i czy macie ją od ręki?",
+        "expected_category": "wycena",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-FRB-02"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": 4,
+        "expected_sources": [
+            "katalog_produktow_2026.pdf"
+        ]
+    },
+    {
+        "id": "TC08",
+        "message": "Proszę o ofertę cenową na 6 paczek gresu BP-GRS-01 z podaniem aktualnego stanu magazynowego.",
+        "expected_category": "wycena",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-GRS-01"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": 6,
+        "expected_sources": [
+            "katalog_produktow_2026.pdf"
+        ]
+    },
+    {
+        "id": "TC09",
+        "message": "Czy mogę zwrócić 2 nieotwarte puszki farby BP-FRB-02 z mieszalnika, bo odcień nie pasuje do salonu?",
+        "expected_category": "dostawa_zwroty",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-FRB-02"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": 2,
+        "expected_sources": [
+            "dostawy_palety_i_zwroty.pdf"
+        ]
+    },
+    {
+        "id": "TC10",
+        "message": "W jakim terminie po pozytywnej weryfikacji zwracacie środki na rachunek za oddany pełnowartościowy towar?",
+        "expected_category": "dostawa_zwroty",
+        "expected_priority": "normalny",
+        "expected_skus": [],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "dostawy_palety_i_zwroty.pdf"
+        ]
+    },
+    {
+        "id": "TC11",
+        "message": "Na jakich zasadach odbywa się zwrot palet i czy pobieracie opłatę przy zwrocie towaru bez wady?",
+        "expected_category": "dostawa_zwroty",
+        "expected_priority": "normalny",
+        "expected_skus": [],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "dostawy_palety_i_zwroty.pdf"
+        ]
+    },
+    {
+        "id": "TC12",
+        "message": "Jak wygląda transport z rozładunkiem HDS przy zamówieniu paletowym i jakie są koszty dostawy?",
+        "expected_category": "dostawa_zwroty",
+        "expected_priority": "normalny",
+        "expected_skus": [],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "dostawy_palety_i_zwroty.pdf"
+        ]
+    },
+    {
+        "id": "TC13",
+        "message": "Witam, co się dzieje z reklamacją uszkodzonej palety z mojego zamówienia ZM-2026-103?",
+        "expected_category": "reklamacja",
+        "expected_priority": "wysoki",
+        "expected_skus": [],
+        "expected_order": "ZM-2026-103",
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "warunki_gwarancji_i_reklamacji.pdf"
+        ]
+    },
+    {
+        "id": "TC14",
+        "message": "Po rozpakowaniu nienaruszonej paczki znalazłem pęknięte płytki w środku. Ile mam czasu na zgłoszenie uszkodzenia ukrytego?",
+        "expected_category": "reklamacja",
+        "expected_priority": "wysoki",
+        "expected_skus": [],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "warunki_gwarancji_i_reklamacji.pdf"
+        ]
+    },
+    {
+        "id": "TC15",
+        "message": "Kierowca przywiózł paletę z rozerwaną folią stretch i zgniecionym narożnikiem. Co muszę spisać przy odbiorze, żeby zgłosić reklamację?",
+        "expected_category": "reklamacja",
+        "expected_priority": "wysoki",
+        "expected_skus": [],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": [
+            "warunki_gwarancji_i_reklamacji.pdf"
+        ]
+    },
+    {
+        "id": "TC16",
+        "message": "Dzień dobry, jaki jest aktualny status realizacji zamówienia ZM-2026-103 i kiedy planowana jest dostawa?",
+        "expected_category": "status_zlecenia",
+        "expected_priority": "normalny",
+        "expected_skus": [],
+        "expected_order": "ZM-2026-103",
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": []
+    },
+    {
+        "id": "TC17",
+        "message": "Zostały mi po remoncie 3 nieotwarte worki kleju BP-KLJ-01 bez wad. Czy mogę je oddać i na jakich warunkach?",
+        "expected_category": "dostawa_zwroty",
+        "expected_priority": "normalny",
+        "expected_skus": [
+            "BP-KLJ-01"
+        ],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": 3,
+        "expected_sources": [
+            "dostawy_palety_i_zwroty.pdf"
+        ]
+    },
+    {
+        "id": "TC18",
+        "message": "Dzień dobry, szukam kontaktu do działu marketingu w sprawie współpracy reklamowej.",
+        "expected_category": "inne",
+        "expected_priority": "niski",
+        "expected_skus": [],
+        "expected_order": null,
+        "expected_complaint": null,
+        "expected_qty": null,
+        "expected_sources": []
+    }
+]

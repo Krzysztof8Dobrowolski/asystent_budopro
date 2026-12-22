@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BudoPro — Lokalny Asystent Ofertowo-Serwisowy</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+    <!-- Górny pasek -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-sm shadow">
+                    BP
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight">
+                        BudoPro — Lokalny Asystent Obsługi Klienta
+                    </h1>
+                    <p class="text-xs text-slate-300">
+                        RAG (ChromaDB + bge-m3) • Klasyfikacja JSON (llama3.1) • SQLite na żywo • 100% lokalnie (RODO)
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span id="health-badge"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    Sprawdzanie statusu...
+                </span>
+                <button type="button" onclick="openInventory()"
+                    class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 font-semibold transition">
+                    Baza magazynowa (SQLite)
+                </button>
+                <a href="/docs" target="_blank"
+                    class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition">
+                    API /docs ↗
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Główna zawartość -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+
+        <!-- Lewa kolumna: formularz wiadomości -->
+        <section class="lg:col-span-5 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <div>
+                    <h2 class="font-bold text-base text-slate-900">Wiadomość od klienta</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Wklej treść maila lub wybierz jeden z gotowych scenariuszy testowych.
+                    </p>
+                </div>
+
+                <div id="sample-buttons" class="flex flex-wrap gap-1.5"></div>
+
+                <div>
+                    <label for="email-input" class="block text-xs font-semibold text-slate-600 mb-1">
+                        Treść zgłoszenia e-mail
+                    </label>
+                    <textarea id="email-input" rows="7"
+                        placeholder="Np. Dzień dobry, czy klej BP-KLJ-02 nadaje się na taras pod ogrzewanie podłogowe?"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <label class="text-xs text-slate-600 flex items-center gap-2">
+                        <span>Fragmenty PDF (top-K):</span>
+                        <select id="topk-select"
+                            class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold">
+                            <option value="3">3</option>
+                            <option value="5" selected>5 (zalecane)</option>
+                            <option value="7">7</option>
+                        </select>
+                    </label>
+
+                    <button type="button" onclick="clearForm()"
+                        class="text-xs font-semibold text-slate-500 hover:text-slate-800 underline">
+                        Wyczyść
+                    </button>
+                </div>
+
+                <button id="analyze-btn" type="button" onclick="analyzeEmail()"
+                    class="w-full bg-amber-500 hover:bg-amber-400 disabled:bg-slate-300 disabled:cursor-not-allowed text-slate-950 font-bold py-3 rounded-xl shadow-sm transition text-sm">
+                    Analizuj zgłoszenie i przygotuj szkic
+                </button>
+
+                <div id="loading-box"
+                    class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 flex items-center gap-3">
+                    <div
+                        class="w-4 h-4 rounded-full border-2 border-amber-500 border-t-transparent animate-spin shrink-0">
+                    </div>
+                    <div>
+                        <div class="font-semibold text-slate-800">
+                            Przetwarzanie lokalnie przez Ollamę (<span id="loading-timer">0</span> s)...
+                        </div>
+                        <div class="text-slate-500 mt-0.5">
+                            Pierwsze uruchomienie po starcie systemu ładuje model do pamięci (~30–60 s); kolejne zajmują
+                            zwykle 4–10 s.
+                        </div>
+                    </div>
+                </div>
+
+                <div id="error-box"
+                    class="hidden rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800"></div>
+            </div>
+
+            <!-- Krótki opis architektury -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 text-xs text-slate-600 space-y-2">
+                <div class="font-bold text-slate-800">Jak działa ten potok?</div>
+                <ol class="list-decimal list-inside space-y-1">
+                    <li><strong>Klasyfikacja JSON</strong> przez <code>llama3.1</code> + walidacja kodów regexem.</li>
+                    <li><strong>Wyszukiwanie RAG</strong> w lokalnej bazie <code>ChromaDB</code> (embeddingi
+                        <code>bge-m3</code>).</li>
+                    <li><strong>Odczyt na żywo</strong> z <code>inventory.db</code> (SQLite w trybie tylko do odczytu).
+                    </li>
+                    <li><strong>Szkic Human-in-the-loop</strong> — pracownik zawsze weryfikuje odpowiedź i źródła.</li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Prawa kolumna: wyniki -->
+        <section class="lg:col-span-7 space-y-4">
+            <div id="empty-state"
+                class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 space-y-2">
+                <div class="text-2xl font-bold text-slate-400">Gotowy do analizy</div>
+                <p class="text-sm max-w-md mx-auto">
+                    Wybierz jeden z przycisków po lewej stronie lub wklej własne pytanie klienta, aby zobaczyć
+                    klasyfikację JSON, stany magazynowe SQLite, cytowane PDF-y i szkic odpowiedzi.
+                </p>
+            </div>
+
+            <div id="results-container" class="hidden space-y-4">
+
+                <!-- 1. Klasyfikacja JSON -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                            1. Klasyfikacja zgłoszenia (JSON)
+                        </h2>
+                        <span id="elapsed-pill"
+                            class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+                    </div>
+
+                    <div id="analysis-badges" class="flex flex-wrap gap-2 text-xs"></div>
+                    <p id="analysis-summary" class="text-sm text-slate-700"></p>
+
+                    <details class="text-xs">
+                        <summary class="cursor-pointer font-semibold text-slate-500 hover:text-slate-800">
+                            Pokaż surowy obiekt JSON
+                        </summary>
+                        <pre id="raw-json"
+                            class="mt-2 bg-slate-900 text-emerald-300 p-3 rounded-xl overflow-x-auto text-xs"></pre>
+                    </details>
+                </div>
+
+                <!-- 2. Szkic odpowiedzi (Human-in-the-loop) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                            2. Roboczy szkic odpowiedzi e-mail
+                        </h2>
+                        <span id="review-badge"
+                            class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+                            Wymaga zatwierdzenia pracownika
+                        </span>
+                    </div>
+
+                    <p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                        Sprawdź kwoty, daty oraz cytowania wobec sekcji 3 (SQLite) i 4 (źródła PDF) poniżej. Model
+                        lokalny służy jako pomocnik — aplikacja niczego nie wysyła samodzielnie.
+                    </p>
+
+                    <textarea id="draft-textarea" rows="11" oninput="resetApproveState()"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="copyDraft()"
+                            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition">
+                            Kopiuj treść odpowiedzi
+                        </button>
+                        <button id="approve-btn" type="button" onclick="toggleApprove()"
+                            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition">
+                            Zatwierdź szkic (demo)
+                        </button>
+                        <span id="copy-feedback" class="text-xs font-semibold text-emerald-700 hidden">
+                            Skopiowano do schowka.
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 3. Dane z SQLite -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                    <h2 class="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                        3. Kontekst z bazy SQLite (na żywo)
+                    </h2>
+                    <div id="sqlite-content" class="space-y-4 text-xs"></div>
+                </div>
+
+                <!-- 4. Cytowane źródła PDF -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                    <h2 class="font-bold text-sm text-slate-900 uppercase tracking-wide">
+                        4. Trafione źródła PDF (ChromaDB / bge-m3)
+                    </h2>
+                    <div id="sources-content" class="space-y-2.5 text-xs"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal podglądu całej bazy magazynowej SQLite -->
+    <div id="inventory-modal"
+        class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div
+            class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full max-h-[85vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">Podgląd bazy magazynowej (data/inventory.db)</h3>
+                    <p class="text-xs text-slate-500">Dane pobierane w trybie tylko do odczytu z SQLite.</p>
+                </div>
+                <button type="button" onclick="closeInventory()"
+                    class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold">
+                    Zamknij ✕
+                </button>
+            </div>
+            <div id="inventory-body" class="p-5 overflow-y-auto space-y-6 text-xs"></div>
+        </div>
+    </div>
+
+    <script>
+        let loadingInterval = null;
+        let isApproved = false;
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function formatMoney(value) {
+            const num = Number(value);
+            return Number.isFinite(num) ? num.toFixed(2).replace(".", ",") + " zł" : "—";
+        }
+
+        async function checkHealth() {
+            const badge = document.getElementById("health-badge");
+            try {
+                const res = await fetch("/api/health");
+                const data = await res.json();
+                if (data.ok) {
+                    badge.innerHTML =
+                        '<span class="w-2 h-2 rounded-full bg-emerald-400"></span>' +
+                        `Ollama + ChromaDB + SQLite (${Number(data.pdf_count)} PDF)`;
+                    badge.className =
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-950/70 text-emerald-200 border border-emerald-700";
+                } else {
+                    const issues = [];
+                    if (!data.ollama_online) issues.push("brak Ollamy");
+                    if (data.ollama_online && !data.llm_ready) issues.push("brak LLM");
+                    if (data.ollama_online && !data.embed_ready) issues.push("brak bge-m3");
+                    if (!data.chroma_ready) issues.push("brak ChromaDB");
+                    if (!data.sqlite_ready) issues.push("brak SQLite");
+                    badge.innerHTML =
+                        '<span class="w-2 h-2 rounded-full bg-red-400"></span>' +
+                        `Uwaga: ${escapeHtml(issues.join(", ") || "błąd konfiguracji")}`;
+                    badge.className =
+                        "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-950/70 text-red-200 border border-red-700";
+                }
+            } catch (_err) {
+                badge.innerHTML =
+                    '<span class="w-2 h-2 rounded-full bg-red-400"></span>Brak połączenia z API';
+                badge.className =
+                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-950/70 text-red-200 border border-red-700";
+            }
+        }
+
+        async function loadSamples() {
+            const box = document.getElementById("sample-buttons");
+            try {
+                const res = await fetch("/api/samples");
+                const data = await res.json();
+                box.innerHTML = "";
+                (data.samples || []).forEach((item) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className =
+                        "px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 border border-slate-200 hover:border-amber-300 text-xs font-medium text-slate-700 transition";
+                    btn.textContent = item.label;
+                    btn.addEventListener("click", () => {
+                        document.getElementById("email-input").value = item.text;
+                        document.getElementById("error-box").classList.add("hidden");
+                    });
+                    box.appendChild(btn);
+                });
+            } catch (_err) {
+                box.textContent = "";
+            }
+        }
+
+        function clearForm() {
+            document.getElementById("email-input").value = "";
+            document.getElementById("error-box").classList.add("hidden");
+            document.getElementById("results-container").classList.add("hidden");
+            document.getElementById("empty-state").classList.remove("hidden");
+        }
+
+        function showError(msg) {
+            const box = document.getElementById("error-box");
+            box.textContent = msg;
+            box.classList.remove("hidden");
+        }
+
+        function resetApproveState() {
+            isApproved = false;
+            const badge = document.getElementById("review-badge");
+            const btn = document.getElementById("approve-btn");
+            badge.textContent = "Wymaga zatwierdzenia pracownika";
+            badge.className =
+                "text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200";
+            btn.textContent = "Zatwierdź szkic (demo)";
+            btn.className =
+                "px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition";
+        }
+
+        function toggleApprove() {
+            const badge = document.getElementById("review-badge");
+            const btn = document.getElementById("approve-btn");
+            if (!isApproved) {
+                isApproved = true;
+                badge.textContent = "Zatwierdzono do wysłania (demo)";
+                badge.className =
+                    "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200";
+                btn.textContent = "Cofnij zatwierdzenie";
+                btn.className =
+                    "px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-xs transition";
+            } else {
+                resetApproveState();
+            }
+        }
+
+        async function copyDraft() {
+            const textarea = document.getElementById("draft-textarea");
+            const feedback = document.getElementById("copy-feedback");
+            try {
+                await navigator.clipboard.writeText(textarea.value);
+            } catch (_err) {
+                textarea.select();
+                document.execCommand("copy");
+            }
+            feedback.classList.remove("hidden");
+            setTimeout(() => feedback.classList.add("hidden"), 2200);
+        }
+
+        function renderAnalysis(analysis, elapsed) {
+            document.getElementById("elapsed-pill").textContent =
+                `Czas analizy: ${Number(elapsed).toFixed(2)} s`;
+
+            const prioColors = {
+                wysoki: "bg-red-100 text-red-900 border-red-200",
+                normalny: "bg-amber-100 text-amber-900 border-amber-200",
+                niski: "bg-slate-100 text-slate-700 border-slate-200",
+            };
+            const prioClass = prioColors[analysis.priorytet] || prioColors.normalny;
+
+            const pills = [
+                `<span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-900 border border-blue-200 font-bold">Kategoria: ${escapeHtml(analysis.kategoria)}</span>`,
+                `<span class="px-2.5 py-1 rounded-full border font-bold ${prioClass}">Priorytet: ${escapeHtml(analysis.priorytet)}</span>`,
+            ];
+
+            (analysis.kody_produktow || []).forEach((sku) => {
+                pills.push(
+                    `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 border border-slate-200 font-semibold">SKU: ${escapeHtml(sku)}</span>`
+                );
+            });
+            if (analysis.nr_zlecenia) {
+                pills.push(
+                    `<span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-200 font-semibold">Zlecenie: ${escapeHtml(analysis.nr_zlecenia)}</span>`
+                );
+            }
+            if (analysis.nr_zgloszenia) {
+                pills.push(
+                    `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-900 border border-rose-200 font-semibold">Reklamacja: ${escapeHtml(analysis.nr_zgloszenia)}</span>`
+                );
+            }
+            if (analysis.ilosc !== null && analysis.ilosc !== undefined) {
+                pills.push(
+                    `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold">Ilość: ${escapeHtml(analysis.ilosc)}</span>`
+                );
+            }
+
+            document.getElementById("analysis-badges").innerHTML = pills.join("");
+            document.getElementById("analysis-summary").textContent = analysis.temat_skrot
+                ? `Podsumowanie: ${analysis.temat_skrot}`
+                : "";
+            document.getElementById("raw-json").textContent = JSON.stringify(analysis, null, 2);
+        }
+
+        function renderProductsTable(products) {
+            if (!products || !products.length) return "";
+            const rows = products
+                .map((p) => {
+                    const outOfStock = Number(p.stan_magazynowy) === 0;
+                    const stockBadge = outOfStock
+                        ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">0 (brak — ${escapeHtml(p.czas_wysylki_dni)} dni)</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">${escapeHtml(p.stan_magazynowy)}</span>`;
+                    return `
+            <tr class="border-t border-slate-200">
+              <td class="py-2 pr-3 font-mono font-bold text-slate-900">${escapeHtml(p.kod_produktu)}</td>
+              <td class="py-2 pr-3">${escapeHtml(p.nazwa)}</td>
+              <td class="py-2 pr-3 whitespace-nowrap font-semibold">${formatMoney(p.cena_netto)} / ${escapeHtml(p.jednostka)}</td>
+              <td class="py-2 pr-3 whitespace-nowrap">${stockBadge}</td>
+              <td class="py-2 whitespace-nowrap text-slate-600">${escapeHtml(p.czas_wysylki_dni)} dni rob.</td>
+            </tr>`;
+                })
+                .join("");
+            return `
+        <div>
+          <div class="font-bold text-slate-700 mb-1.5">Produkty</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="text-slate-500">
+                <tr>
+                  <th class="pb-1 pr-3">Kod</th>
+                  <th class="pb-1 pr-3">Nazwa</th>
+                  <th class="pb-1 pr-3">Cena netto</th>
+                  <th class="pb-1 pr-3">Stan</th>
+                  <th class="pb-1">Wysyłka</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+        }
+
+        function renderOrdersTable(orders) {
+            if (!orders || !orders.length) return "";
+            const rows = orders
+                .map(
+                    (o) => `
+            <tr class="border-t border-slate-200">
+              <td class="py-2 pr-3 font-mono font-bold">${escapeHtml(o.nr_zlecenia)}</td>
+              <td class="py-2 pr-3">${escapeHtml(o.klient)}</td>
+              <td class="py-2 pr-3 font-mono">${escapeHtml(o.kod_produktu)} × ${escapeHtml(o.ilosc)}</td>
+              <td class="py-2 pr-3 font-semibold">${escapeHtml(o.status_realizacji)}</td>
+              <td class="py-2 pr-3 whitespace-nowrap">${escapeHtml(o.data_dostawy)}</td>
+              <td class="py-2">${Number(o.transport_hds) ? "TAK" : "NIE"}</td>
+            </tr>`
+                )
+                .join("");
+            return `
+        <div>
+          <div class="font-bold text-slate-700 mb-1.5">Zlecenia</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="text-slate-500">
+                <tr>
+                  <th class="pb-1 pr-3">Nr zlecenia</th>
+                  <th class="pb-1 pr-3">Klient</th>
+                  <th class="pb-1 pr-3">Produkt</th>
+                  <th class="pb-1 pr-3">Status</th>
+                  <th class="pb-1 pr-3">Dostawa</th>
+                  <th class="pb-1">HDS</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+        }
+
+        function renderComplaintsTable(complaints) {
+            if (!complaints || !complaints.length) return "";
+            const rows = complaints
+                .map(
+                    (c) => `
+            <tr class="border-t border-slate-200">
+              <td class="py-2 pr-3 font-mono font-bold">${escapeHtml(c.nr_zgloszenia)}</td>
+              <td class="py-2 pr-3 font-mono">${escapeHtml(c.nr_zlecenia)}</td>
+              <td class="py-2 pr-3 font-semibold">${escapeHtml(c.status)}</td>
+              <td class="py-2 pr-3">${escapeHtml(c.decyzja)}</td>
+              <td class="py-2 whitespace-nowrap text-slate-500">${escapeHtml(c.data_aktualizacji)}</td>
+            </tr>`
+                )
+                .join("");
+            return `
+        <div>
+          <div class="font-bold text-slate-700 mb-1.5">Reklamacje</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="text-slate-500">
+                <tr>
+                  <th class="pb-1 pr-3">Zgłoszenie</th>
+                  <th class="pb-1 pr-3">Zlecenie</th>
+                  <th class="pb-1 pr-3">Status</th>
+                  <th class="pb-1 pr-3">Decyzja</th>
+                  <th class="pb-1">Aktualizacja</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>`;
+        }
+
+        function renderSqlite(dbData) {
+            const html =
+                renderProductsTable(dbData.products) +
+                renderOrdersTable(dbData.orders) +
+                renderComplaintsTable(dbData.complaints);
+            document.getElementById("sqlite-content").innerHTML =
+                html || '<p class="text-slate-500">Brak powiązanych rekordów w bazie SQLite.</p>';
+        }
+
+        function renderSources(sources) {
+            const container = document.getElementById("sources-content");
+            if (!sources || !sources.length) {
+                container.innerHTML = '<p class="text-slate-500">Brak trafionych fragmentów PDF.</p>';
+                return;
+            }
+            container.innerHTML = sources
+                .map((src, idx) => {
+                    const pct = Math.max(0, Math.min(100, Math.round(Number(src.score) * 100)));
+                    const pdfUrl = `/pdfs/${encodeURIComponent(src.source)}#page=${Number(src.page)}`;
+                    return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-bold text-slate-800">
+                  [${idx + 1}] ${escapeHtml(src.source)} — str. ${escapeHtml(src.page)}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 font-semibold">
+                    trafność: ${Number(src.score).toFixed(3)}
+                  </span>
+                  <a href="${pdfUrl}" target="_blank"
+                     class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition">
+                    Otwórz PDF ↗
+                  </a>
+                </div>
+              </div>
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-amber-500" style="width: ${pct}%"></div>
+              </div>
+              <details>
+                <summary class="cursor-pointer font-semibold text-slate-500 hover:text-slate-800">
+                  Podgląd fragmentu tekstu
+                </summary>
+                <pre class="mt-2 whitespace-pre-wrap font-sans text-slate-700 bg-white border border-slate-200 rounded-lg p-2.5 leading-relaxed">${escapeHtml(src.text)}</pre>
+              </details>
+            </div>`;
+                })
+                .join("");
+        }
+
+        async function analyzeEmail() {
+            const message = document.getElementById("email-input").value.trim();
+            const topK = Number(document.getElementById("topk-select").value) || 5;
+            const errBox = document.getElementById("error-box");
+            const btn = document.getElementById("analyze-btn");
+            const loadingBox = document.getElementById("loading-box");
+            const timerEl = document.getElementById("loading-timer");
+
+            errBox.classList.add("hidden");
+            if (message.length < 3) {
+                showError("Wpisz treść wiadomości klienta (co najmniej 3 znaki).");
+                return;
+            }
+
+            btn.disabled = true;
+            loadingBox.classList.remove("hidden");
+            let seconds = 0;
+            timerEl.textContent = "0";
+            loadingInterval = setInterval(() => {
+                seconds += 1;
+                timerEl.textContent = String(seconds);
+            }, 1000);
+
+            try {
+                const res = await fetch("/api/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message, top_k: topK }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.detail || `Błąd serwera (${res.status})`);
+                }
+
+                document.getElementById("empty-state").classList.add("hidden");
+                document.getElementById("results-container").classList.remove("hidden");
+                resetApproveState();
+                renderAnalysis(data.analysis, data.elapsed_sec);
+                document.getElementById("draft-textarea").value = data.draft_reply || "";
+                renderSqlite(data.db_data || {});
+                renderSources(data.sources || []);
+            } catch (err) {
+                showError(`Nie udało się przetworzyć zgłoszenia: ${err.message}`);
+            } finally {
+                clearInterval(loadingInterval);
+                loadingInterval = null;
+                btn.disabled = false;
+                loadingBox.classList.add("hidden");
+            }
+        }
+
+        async function openInventory() {
+            const modal = document.getElementById("inventory-modal");
+            const body = document.getElementById("inventory-body");
+            modal.classList.remove("hidden");
+            body.textContent = "Ładowanie danych z inventory.db...";
+            try {
+                const res = await fetch("/api/inventory");
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.detail || `Błąd (${res.status})`);
+                }
+                body.innerHTML =
+                    renderProductsTable(data.products) +
+                    renderOrdersTable(data.orders) +
+                    renderComplaintsTable(data.complaints);
+            } catch (err) {
+                body.textContent = `Błąd odczytu bazy: ${err.message}`;
+            }
+        }
+
+        function closeInventory() {
+            document.getElementById("inventory-modal").classList.add("hidden");
+        }
+
+        document.getElementById("inventory-modal").addEventListener("click", (ev) => {
+            if (ev.target.id === "inventory-modal") closeInventory();
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            checkHealth();
+            loadSamples();
+        });
+    </script>
+</body>
+
+</html>

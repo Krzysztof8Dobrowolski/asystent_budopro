@@ -1,0 +1,780 @@
+{
+  "summary": {
+    "mode": "full_pipeline",
+    "top_k": 5,
+    "total_cases": 18,
+    "category_hits": 18,
+    "priority_hits": 18,
+    "ids_hits": 18,
+    "rag_total": 16,
+    "rag_hit1": 14,
+    "rag_hit3": 14,
+    "rag_hitk": 15,
+    "rag_mrr": 0.887,
+    "avg_elapsed_sec": 4.07,
+    "no_hallucinated_pdf_hits": 18,
+    "expected_citation_hits": 14,
+    "expected_citation_total": 16,
+    "formal_tone_hits": 18,
+    "errors": []
+  },
+  "cases": [
+    {
+      "id": "TC01",
+      "elapsed_sec": 4.06,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "pytanie_techniczne",
+      "actual_category": "pytanie_techniczne",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-KLJ-02"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-KLJ-02"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "karty_techniczne_chemii.pdf"
+      ],
+      "top_sources": [
+        "karty_techniczne_chemii.pdf:s1",
+        "karty_techniczne_chemii.pdf:s1",
+        "karty_techniczne_chemii.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "karty_techniczne_chemii.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC02",
+      "elapsed_sec": 4.82,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "pytanie_techniczne",
+      "actual_category": "pytanie_techniczne",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-KLJ-01",
+          "BP-KLJ-03"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-KLJ-01",
+          "BP-KLJ-03"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "karty_techniczne_chemii.pdf"
+      ],
+      "top_sources": [
+        "karty_techniczne_chemii.pdf:s1",
+        "karty_techniczne_chemii.pdf:s1",
+        "katalog_produktow_2026.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "karty_techniczne_chemii.pdf",
+          "katalog_produktow_2026.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC03",
+      "elapsed_sec": 4.79,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "pytanie_techniczne",
+      "actual_category": "pytanie_techniczne",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-KLJ-02"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-KLJ-02"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "karty_techniczne_chemii.pdf"
+      ],
+      "top_sources": [
+        "karty_techniczne_chemii.pdf:s1",
+        "katalog_produktow_2026.pdf:s2",
+        "karty_techniczne_chemii.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "karty_techniczne_chemii.pdf",
+          "katalog_produktow_2026.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC04",
+      "elapsed_sec": 3.45,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "pytanie_techniczne",
+      "actual_category": "pytanie_techniczne",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "karty_techniczne_chemii.pdf",
+        "katalog_produktow_2026.pdf"
+      ],
+      "top_sources": [
+        "karty_techniczne_chemii.pdf:s1",
+        "katalog_produktow_2026.pdf:s1",
+        "katalog_produktow_2026.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "karty_techniczne_chemii.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC05",
+      "elapsed_sec": 2.81,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "wycena",
+      "actual_category": "wycena",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-KLJ-01"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 10
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-KLJ-01"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 10
+      },
+      "expected_sources": [
+        "katalog_produktow_2026.pdf",
+        "karty_techniczne_chemii.pdf"
+      ],
+      "top_sources": [
+        "katalog_produktow_2026.pdf:s2",
+        "katalog_produktow_2026.pdf:s1",
+        "katalog_produktow_2026.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "katalog_produktow_2026.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC06",
+      "elapsed_sec": 3.65,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "wycena",
+      "actual_category": "wycena",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-KLJ-03"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 15
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-KLJ-03"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 15
+      },
+      "expected_sources": [
+        "katalog_produktow_2026.pdf",
+        "karty_techniczne_chemii.pdf"
+      ],
+      "top_sources": [
+        "katalog_produktow_2026.pdf:s2",
+        "katalog_produktow_2026.pdf:s1",
+        "dostawy_palety_i_zwroty.pdf:s2"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "katalog_produktow_2026.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC07",
+      "elapsed_sec": 2.39,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "wycena",
+      "actual_category": "wycena",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-FRB-02"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 4
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-FRB-02"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 4
+      },
+      "expected_sources": [
+        "katalog_produktow_2026.pdf"
+      ],
+      "top_sources": [
+        "dostawy_palety_i_zwroty.pdf:s2",
+        "karty_techniczne_chemii.pdf:s2",
+        "karty_techniczne_chemii.pdf:s2"
+      ],
+      "rag_hit_rank": null,
+      "draft_check": {
+        "cited_pdfs": [],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": false,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC08",
+      "elapsed_sec": 3.03,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "wycena",
+      "actual_category": "wycena",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-GRS-01"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 6
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-GRS-01"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 6
+      },
+      "expected_sources": [
+        "katalog_produktow_2026.pdf"
+      ],
+      "top_sources": [
+        "katalog_produktow_2026.pdf:s2",
+        "katalog_produktow_2026.pdf:s2",
+        "dostawy_palety_i_zwroty.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "katalog_produktow_2026.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC09",
+      "elapsed_sec": 4.74,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "dostawa_zwroty",
+      "actual_category": "dostawa_zwroty",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-FRB-02"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 2
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-FRB-02"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 2
+      },
+      "expected_sources": [
+        "dostawy_palety_i_zwroty.pdf"
+      ],
+      "top_sources": [
+        "dostawy_palety_i_zwroty.pdf:s2",
+        "dostawy_palety_i_zwroty.pdf:s2",
+        "warunki_gwarancji_i_reklamacji.pdf:s2"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "warunki_gwarancji_i_reklamacji.pdf",
+          "karty_techniczne_chemii.pdf",
+          "dostawy_palety_i_zwroty.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC10",
+      "elapsed_sec": 3.61,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "dostawa_zwroty",
+      "actual_category": "dostawa_zwroty",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "dostawy_palety_i_zwroty.pdf"
+      ],
+      "top_sources": [
+        "dostawy_palety_i_zwroty.pdf:s2",
+        "dostawy_palety_i_zwroty.pdf:s2",
+        "dostawy_palety_i_zwroty.pdf:s2"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "dostawy_palety_i_zwroty.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC11",
+      "elapsed_sec": 5.84,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "dostawa_zwroty",
+      "actual_category": "dostawa_zwroty",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "dostawy_palety_i_zwroty.pdf"
+      ],
+      "top_sources": [
+        "dostawy_palety_i_zwroty.pdf:s1",
+        "dostawy_palety_i_zwroty.pdf:s2",
+        "dostawy_palety_i_zwroty.pdf:s2"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "dostawy_palety_i_zwroty.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC12",
+      "elapsed_sec": 5.54,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "dostawa_zwroty",
+      "actual_category": "dostawa_zwroty",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "dostawy_palety_i_zwroty.pdf"
+      ],
+      "top_sources": [
+        "dostawy_palety_i_zwroty.pdf:s1",
+        "dostawy_palety_i_zwroty.pdf:s1",
+        "dostawy_palety_i_zwroty.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "dostawy_palety_i_zwroty.pdf",
+          "katalog_produktow_2026.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC13",
+      "elapsed_sec": 4.94,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "reklamacja",
+      "actual_category": "reklamacja",
+      "expected_priority": "wysoki",
+      "actual_priority": "wysoki",
+      "expected_ids": {
+        "skus": [],
+        "order": "ZM-2026-103",
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": "ZM-2026-103",
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "warunki_gwarancji_i_reklamacji.pdf"
+      ],
+      "top_sources": [
+        "warunki_gwarancji_i_reklamacji.pdf:s1",
+        "warunki_gwarancji_i_reklamacji.pdf:s1",
+        "warunki_gwarancji_i_reklamacji.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "warunki_gwarancji_i_reklamacji.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC14",
+      "elapsed_sec": 3.85,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "reklamacja",
+      "actual_category": "reklamacja",
+      "expected_priority": "wysoki",
+      "actual_priority": "wysoki",
+      "expected_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "warunki_gwarancji_i_reklamacji.pdf"
+      ],
+      "top_sources": [
+        "warunki_gwarancji_i_reklamacji.pdf:s1",
+        "warunki_gwarancji_i_reklamacji.pdf:s1",
+        "warunki_gwarancji_i_reklamacji.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "warunki_gwarancji_i_reklamacji.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC15",
+      "elapsed_sec": 4.42,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "reklamacja",
+      "actual_category": "reklamacja",
+      "expected_priority": "wysoki",
+      "actual_priority": "wysoki",
+      "expected_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [
+        "warunki_gwarancji_i_reklamacji.pdf"
+      ],
+      "top_sources": [
+        "warunki_gwarancji_i_reklamacji.pdf:s1",
+        "warunki_gwarancji_i_reklamacji.pdf:s1",
+        "warunki_gwarancji_i_reklamacji.pdf:s1"
+      ],
+      "rag_hit_rank": 1,
+      "draft_check": {
+        "cited_pdfs": [
+          "warunki_gwarancji_i_reklamacji.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": true,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC16",
+      "elapsed_sec": 3.15,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "status_zlecenia",
+      "actual_category": "status_zlecenia",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [],
+        "order": "ZM-2026-103",
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": "ZM-2026-103",
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [],
+      "top_sources": [
+        "katalog_produktow_2026.pdf:s2",
+        "warunki_gwarancji_i_reklamacji.pdf:s1",
+        "dostawy_palety_i_zwroty.pdf:s1"
+      ],
+      "rag_hit_rank": null,
+      "draft_check": {
+        "cited_pdfs": [],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": null,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC17",
+      "elapsed_sec": 5.53,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "dostawa_zwroty",
+      "actual_category": "dostawa_zwroty",
+      "expected_priority": "normalny",
+      "actual_priority": "normalny",
+      "expected_ids": {
+        "skus": [
+          "BP-KLJ-01"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 3
+      },
+      "actual_ids": {
+        "skus": [
+          "BP-KLJ-01"
+        ],
+        "order": null,
+        "complaint": null,
+        "qty": 3
+      },
+      "expected_sources": [
+        "dostawy_palety_i_zwroty.pdf"
+      ],
+      "top_sources": [
+        "warunki_gwarancji_i_reklamacji.pdf:s2",
+        "warunki_gwarancji_i_reklamacji.pdf:s2",
+        "katalog_produktow_2026.pdf:s2"
+      ],
+      "rag_hit_rank": 5,
+      "draft_check": {
+        "cited_pdfs": [
+          "warunki_gwarancji_i_reklamacji.pdf",
+          "katalog_produktow_2026.pdf"
+        ],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": false,
+        "informal_words": []
+      }
+    },
+    {
+      "id": "TC18",
+      "elapsed_sec": 2.73,
+      "cat_ok": true,
+      "prio_ok": true,
+      "ids_ok": true,
+      "expected_category": "inne",
+      "actual_category": "inne",
+      "expected_priority": "niski",
+      "actual_priority": "niski",
+      "expected_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "actual_ids": {
+        "skus": [],
+        "order": null,
+        "complaint": null,
+        "qty": null
+      },
+      "expected_sources": [],
+      "top_sources": [
+        "katalog_produktow_2026.pdf:s2",
+        "warunki_gwarancji_i_reklamacji.pdf:s1",
+        "warunki_gwarancji_i_reklamacji.pdf:s1"
+      ],
+      "rag_hit_rank": null,
+      "draft_check": {
+        "cited_pdfs": [],
+        "hallucinated_pdfs": [],
+        "has_expected_citation": null,
+        "informal_words": []
+      }
+    }
+  ]
+}

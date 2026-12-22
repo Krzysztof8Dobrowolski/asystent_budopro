@@ -1,0 +1,24 @@
+# Środowisko i cache Pythona
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Pliki konfiguracyjne i lokalne sekrety
+.env
+.env.*
+
+# Lokalnie generowane bazy (odtwarzane przez seed_db.py oraz ingest.py)
+data/chroma_db/
+data/inventory.db
+data/inventory.db-journal
+data/inventory.db-wal
+data/inventory.db-shm
+
+# Pliki edytora i systemu
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+data/.pylintrc
