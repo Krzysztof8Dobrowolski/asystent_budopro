@@ -1,126 +1,93 @@
-# BudoPro — Lokalny Asystent AI dla Składu Budowlanego (RAG + SQLite + Ollama)
+# Asystent BudoPro — lokalny asystent ofertowo-serwisowy (RAG + SQLite + Ollama)
 
-Projekt pokazowy (case study) w pełni **lokalnego systemu wsparcia obsługi klienta** dla małego lub średniego składu materiałów budowlanych. Cały potok — embeddingi, baza wektorowa, model językowy i baza magazynowa — działa **on-premise bez wysyłania korespondencji klientów poza komputer firmy** (zgodność z RODO, brak opłat per zapytanie do zewnętrznego API).
+**Uwaga:** to projekt pokazowy (*case study / demo*). **Skład Budowlany BudoPro**, katalogi w `data/pdfs/` oraz dane w bazie SQLite są fikcyjne. Projekt pokazuje, jak lokalne AI może wspierać obsługę mailową w składzie budowlanym bez wysyłania danych firmy do chmury.
 
-> **Model pracy: Human-in-the-loop.** System nie wysyła wiadomości samodzielnie — klasyfikuje zgłoszenie, sprawdza aktualne dane w bazie SQLite oraz cytuje dokumenty PDF, a następnie przygotowuje roboczy szkic e-mail do zatwierdzenia przez pracownika.
+## Jaki problem rozwiązuje
+W składach budowlanych i hurtowniach duża część zgłoszeń to powtarzalne pytania o:
+- dobór produktu, zastosowanie i parametry chemii budowlanej,
+- cenę netto i aktualny stan magazynowy,
+- status zamówienia albo reklamacji,
+- zasady dostaw, palet i zwrotów.
 
-## Problem biznesowy
+System przyjmuje treść wiadomości klienta, wyciąga kluczowe dane, sprawdza lokalną bazę magazynu oraz poindeksowane PDF-y i przygotowuje **roboczy szkic odpowiedzi** z odniesieniem do konkretnych plików i stron. **Nie wysyła maili samodzielnie** — każdą odpowiedź zatwierdza pracownik (`human_review_required: true`).
 
-Pracownicy hurtowni i składów budowlanych codziennie odpowiadają na powtarzalne zapytania o dobór chemii budowlanej, ceny netto, dostępność na magazynie, status zleceń, reklamacje i warunki zwrotów. Ręczne przełączanie się między skrzynką e-mail, systemem magazynowym i wielostronicowymi kartami PDF wydłuża czas reakcji i zwiększa ryzyko pomyłek w wycenach lub regulaminie.
+## Demo wideo
+- **Film prezentacyjny (~1–1,5 min):** *(w przygotowaniu — link zostanie dodany po nagraniu)*
 
-## Architektura i stos technologiczny
+## Jak to działa (podejście hybrydowe: LLM + regex + SQLite)
 
-```text
-Wiadomość klienta (panel WWW)
-   │
-   ├─► Klasyfikacja JSON (llama3.1) + regex encji (SKU, ZM, REK, ilość)
-   │      └─► hybrydowy bezpiecznik regułowy (zwrot bez wady ≠ reklamacja)
-   │
-   ├─► Wyszukiwanie semantyczne RAG (bge-m3 + ChromaDB, top_k=5)
-   │      └─► fragmenty z 4 firmowych PDF-ów z zakotwiczoną nazwą źródła i stroną
-   │
-   ├─► Odczyt bazy magazynowej SQLite (tryb tylko do odczytu: ?mode=ro)
-   │      └─► ceny netto, stany magazynowe, zlecenia i statusy reklamacji
-   │
-   └─► Szkic odpowiedzi (llama3.1) + normalizacja stylu grzecznościowego
-          └─► FastAPI + Tailwind CSS (podgląd SQLite + klikalne źródła PDF)
-```
+### 1. Indeksowanie dokumentów (`ingest.py`)
+- Odczyt plików PDF z `data/pdfs/` przez bibliotekę `pypdf` (`PdfReader`).
+- Czyszczenie tekstu z zachowaniem podziałów linii i podział każdej strony na nakładające się fragmenty: **`CHUNK_SIZE = 850` znaków**, **`CHUNK_OVERLAP = 150` znaków** (cięcie na znaku nowej linii lub spacji w drugiej połowie fragmentu).
+- Przed wektoryzacją do treści każdego fragmentu doklejany jest nagłówek z nazwą pliku i numerem strony (`Dokument: <plik>, strona <nr>`), żeby poprawić trafność wyszukiwania.
+- Embeddingi generowane są lokalnie przez Ollamę modelem **`bge-m3:latest`** (paczki po `BATCH_SIZE = 8`) i zapisywane w kolekcji ChromaDB **`budopro_docs`** z metryką **`cosine`**. Każde uruchomienie `ingest.py` odtwarza kolekcję od zera, żeby uniknąć duplikatów.
 
-* **Backend:** Python, FastAPI, Pydantic, Uvicorn
-* **AI lokalne:** Ollama (`llama3.1:latest`, `bge-m3:latest`)
-* **Wyszukiwanie wiedzy:** ChromaDB (indeksowane dokumenty PDF)
-* **Dane operacyjne:** SQLite (`data/inventory.db`, dostęp read-only z silnika RAG)
-* **Frontend:** HTML + Tailwind CSS (`static/index.html`)
-* **Ewaluacja:** `test_cases.json` (18 scenariuszy) + `eval.py` → `eval_report.json`
+### 2. Potok analizy (`rag_engine.py` → `analyze_and_draft`)
+1. **Klasyfikacja i identyfikatory (`classify_message`):**
+   - Lokalny model **`llama3.1:latest`** (`format="json"`, `temperature=0.0`) zwraca `kategoria` (`wycena`, `reklamacja`, `pytanie_techniczne`, `status_zlecenia`, `dostawa_zwroty`, `inne`), `priorytet` (`niski`, `normalny`, `wysoki`), `temat_skrot` (w prompcie maks. 12 słów, w kodzie ucinane do 120 znaków) oraz zapasową `ilosc`.
+   - **Deterministyczny regex** wyciąga kody produktów (`BP-XX-00` / `BP-XXXX-00`), numery zleceń (`ZM-0000-000`), zgłoszeń reklamacyjnych (`REK-0000-000`) i ilość z jednostkami (worki, szt., puszki, paczki, palety, wiadra, opakowania).
+   - **Bezpiecznik regułowy (`_refine_classification`):** jeśli model uzna zwrot towaru bez wady za `reklamacja`, reguła poprawia kategorię na `dostawa_zwroty`, a priorytet z `wysoki` na `normalny` (o ile brak pilnych słów kluczowych).
+2. **Wyszukiwanie w PDF (`retrieve_docs`):** pobieranych jest domyślnie `top_k = 5` fragmentów z ChromaDB (`score = 1.0 - distance`) wraz z nazwą pliku i numerem strony.
+3. **Odczyt SQLite (`fetch_db_context`):** baza `data/inventory.db` jest otwierana wyłącznie w trybie **tylko do odczytu** (`?mode=ro`). Backend pobiera dopasowane rekordy z tabel `products`, `orders` i `complaints`. Poza reklamacjami i pytaniami o status zlecenia dodatkowo szuka kodów SKU w 2 pierwszych trafionych fragmentach PDF (limit 4 produktów na zapytanie).
+4. **Szkic odpowiedzi (`generate_draft_reply`):** model **`llama3.1:latest`** (`temperature=0.1`) dostaje dzisiejszą datę, rekordy z SQLite oraz fragmenty PDF z etykietą `ŹRÓDŁO` powtórzoną na początku i końcu każdego bloku. Po wygenerowaniu odpowiedzi filtr `_enforce_formal_tone()` podmienia typowe nieformalne zwroty (np. „masz”, „możesz”, „twój”) na formę „Państwo”.
 
-## Kluczowe funkcje
+## API (`app.py`, FastAPI)
+Interfejs WWW działa pod `/`, a automatyczna dokumentacja OpenAPI pod `/docs`.
 
-* Klasyfikacja zgłoszeń do 6 kategorii (`wycena`, `reklamacja`, `pytanie_techniczne`, `status_zlecenia`, `dostawa_zwroty`, `inne`) i 3 poziomów priorytetu.
-* Deterministyczna ekstrakcja kodów produktów (`BP-...`), numerów zleceń (`ZM-...`), reklamacji (`REK-...`) i ilości z treści maila.
-* Hybrydowa kontrola `reklamacja` vs `dostawa_zwroty` (zwrot nieotwartego towaru bez wady kierowany jest do zasad zwrotów, nie do reklamacji).
-* Baza wiedzy oparta na 4 przykładowych dokumentach PDF (`katalog_produktow_2026.pdf`, `karty_techniczne_chemii.pdf`, `dostawy_palety_i_zwroty.pdf`, `warunki_gwarancji_i_reklamacji.pdf`) z klikalnymi odnośnikami w panelu WWW.
-* Podgląd aktualnych stanów magazynowych w modalu SQLite oraz wymuszona forma grzecznościowa („Państwo”) poprzez post-processing `_enforce_formal_tone`.
+- `GET /api/health` — sprawdza gotowość SQLite, ChromaDB, plików PDF, połączenia z Ollamą i obecność obu modeli (`llama3.1:latest`, `bge-m3:latest`).
+- `GET /api/samples` — zwraca 5 gotowych wiadomości testowych do szybkiego sprawdzenia panelu.
+- `GET /api/inventory` — podgląd tabel `products`, `orders` i `complaints` z SQLite (read-only).
+- `POST /api/analyze` — uruchamia pełny potok AI (`message`: 3–4000 znaków, `top_k`: 1–8, domyślnie 5) i zwraca klasyfikację, dane z SQLite, źródła PDF, szkic odpowiedzi, czas oraz flagę `human_review_required: true`.
+- `GET /pdfs/{filename}` — podgląd wyłącznie plików PDF istniejących w `data/pdfs/` (z blokadą `/` i `\` w nazwie pliku).
 
-## Wyniki ewaluacji (`eval.py`)
+## Wyniki testów (`eval.py` / `eval_report.json`)
+Testy uruchomione w trybie `full_pipeline` (`top_k = 5`) na zestawie **18 fikcyjnych wiadomości** (`test_cases.json`).
 
-Pomiar wykonany lokalnie w trybie pełnego potoku (`full pipeline`, `top_k=5`) po rozgrzaniu modeli (`llama3.1:latest` + `bge-m3:latest`) na 18 przypadkach z `test_cases.json`:
+**Sprzęt testowy:** AMD Ryzen 9 7900X (12 rdzeni), NVIDIA GeForce RTX 5070 (12 GB VRAM), 32 GB RAM.
 
-| Metryka | Wynik |
-| --- | --- |
-| Klasyfikacja kategorii (`llama3.1`) | 18/18 (100.0%) |
-| Klasyfikacja priorytetu | 18/18 (100.0%) |
-| Ekstrakcja encji (SKU, zlecenie, reklamacja, ilość) | 18/18 (100.0%) |
-| RAG Hit@1 (`bge-m3` / ChromaDB) | 14/16 (87.5%) |
-| RAG Hit@3 | 14/16 (87.5%) |
-| RAG Hit@5 | 15/16 (93.8%) |
-| RAG MRR | 0.887 |
-| Szkice bez zmyślonej nazwy PDF | 18/18 (100.0%) |
-| Szkice z trafnym cytowaniem oczekiwanego PDF | 14/16 (87.5%) |
-| Szkice z poprawną formą grzecznościową | 18/18 (100.0%) |
-| Średni czas lokalny (po warmupie modeli) | 4.07 s |
+| Metryka | Wynik | Uwagi |
+| :--- | :--- | :--- |
+| Poprawność kategorii | **18 / 18** (100%) | zestaw 18 przypadków (`test_cases.json`) |
+| Poprawność priorytetu | **18 / 18** (100%) | |
+| Ekstrakcja kodów SKU, zleceń i ilości | **18 / 18** (100%) | głównie dzięki deterministycznym regexom |
+| Trafność RAG Hit@1 / Hit@3 | **14 / 16** (87,5%) | 16 spraw wymaga PDF (TC16 i TC18 go nie oczekują) |
+| Trafność RAG Hit@5 | **15 / 16** (93,75%) | |
+| RAG MRR | **0,887** | |
+| Brak zmyślonych nazw PDF w szkicu | **18 / 18** (100%) | sprawdzana zgodność nazw cytowanych plików |
+| Obecność oczekiwanego źródła w cytatach szkicu | **14 / 16** (87,5%) | |
+| Brak wykrytych nieformalnych zwrotów | **18 / 18** (100%) | na liście słów sprawdzanych przez `eval.py` |
+| Błędy wykonania (`errors`) | **0** | |
+| Średni czas pełnego potoku | **4,07 s** | zakres: 2,39–5,84 s (zależnie od długości szkicu) |
 
-*Metryki RAG oraz trafnego cytowania liczone są dla 16 przypadków wymagających konkretnego pliku PDF (`TC16` — status zlecenia oraz `TC18` — zapytanie marketingowe nie wymagają źródła PDF). Pełne dane znajdują się w pliku `eval_report.json`.*
+**Gdzie system się potknął (konkrety z `test_cases.json` i `eval_report.json`):**
+- **TC07** (`wycena`, SKU `BP-FRB-02`, ilość `4`) — pytanie: *„Ile wyniesie koszt netto za 4 puszki farby ceramicznej BP-FRB-02 i czy macie ją od ręki?”*
+  - Wyszukiwanie wektorowe nie trafiło pliku `katalog_produktow_2026.pdf` w top-5 (`rag_hit_rank: null`; na miejscach 1–3 znalazły się `dostawy_palety_i_zwroty.pdf:s2` oraz dwa razy `karty_techniczne_chemii.pdf:s2`). W szkicu nie pojawił się żaden cytat z PDF (`cited_pdfs: []`).
+  - Deterministyczny regex poprawnie wykrył jednak `BP-FRB-02` i ilość `4`, więc backend i tak pobrał rekord produktu bezpośrednio z SQLite.
+- **TC17** (`dostawa_zwroty`, SKU `BP-KLJ-01`, ilość `3`) — pytanie: *„Zostały mi po remoncie 3 nieotwarte worki kleju BP-KLJ-01 bez wad. Czy mogę je oddać i na jakich warunkach?”*
+  - Klasyfikacja i identyfikatory wyszły poprawnie (`dostawa_zwroty`, `normalny`, `BP-KLJ-01`, `3`), ale oczekiwany plik `dostawy_palety_i_zwroty.pdf` trafił dopiero na **5. miejsce** (wyprzedziły go m.in. dwa fragmenty `warunki_gwarancji_i_reklamacji.pdf:s2` i `katalog_produktow_2026.pdf:s2`). W rezultacie model w szkicu zacytował tylko `warunki_gwarancji_i_reklamacji.pdf` oraz `katalog_produktow_2026.pdf`, pomijając właściwy regulamin zwrotów z 5. pozycji.
+- **Nadmiarowe cytaty w części spraw:** przykładowo w **TC09** (zwrot farby z mieszalnika) model poprawnie zacytował `dostawy_palety_i_zwroty.pdf`, ale dorzucił też cytaty z `warunki_gwarancji_i_reklamacji.pdf` oraz `karty_techniczne_chemii.pdf` (a w **TC12** dodatkowo z `katalog_produktow_2026.pdf`) — dlatego odpowiedź wymaga weryfikacji przez pracownika.
 
-## Wnioski i znane ograniczenia
+**Ważny kontekst do wyników:**
+- Wyniki 18/18 w klasyfikacji, identyfikatorach i tonie pochodzą z małej, testowej próby dopasowanej do reguł BudoPro — nie oznaczają 100% skuteczności na chaotycznych, prawdziwych mailach od klientów.
+- Automatyczna ewaluacja w `eval_report.json` sprawdza m.in. nazwy cytowanych plików i listę nieformalnych słów, **nie weryfikuje jednak automatycznie merytorycznej poprawności każdego obliczenia ceny ani logicznego sensu całej odpowiedzi**.
+- Czas **~4 s** został zmierzony na **RTX 5070 (12 GB VRAM) + Ryzen 9 7900X**; na komputerze biurowym bez dedykowanej karty graficznej (tryb CPU) odpowiedź będzie zauważalnie wolniejsza.
 
-* **`TC07` (pytanie o cenę i dostępność `BP-FRB-02`):** wyszukiwanie wektorowe zwróciło na pozycjach 1–3 dokumenty o zwrotach i chemii (oba wymieniają ten kod SKU), zamiast katalogu produktów — stąd brak cytatu z `katalog_produktow_2026.pdf`. Mimo to aktualna cena i stan magazynowy trafiają do modelu bezpośrednio z bazy SQLite dzięki ekstrakcji kodu regexem.
-* **`TC17` (zwrot 3 nieotwartych worków `BP-KLJ-01` bez wad):** właściwy plik (`dostawy_palety_i_zwroty.pdf`) znalazł się dopiero na 5. pozycji za warunkami gwarancji i katalogiem. Przy `temperature: 0.1` model potrafi raz zacytować fragment z pozycji #5, a w innym przebiegu oprzeć odpowiedź wyłącznie na fragmentach z top-3.
-* **Kierunki dalszego rozwoju:**
-  * wyszukiwanie hybrydowe (BM25 + embeddingi) lub reranker dla zapytań zawierających kody SKU,
-  * dodanie limitów czasu (`timeout`) i długości generowania (`num_predict`) w wywołaniach klienta Ollamy,
-  * rozszerzenie zestawu ewaluacyjnego o przypadki wielowątkowe i niejednoznaczne literówki.
+## Technologie
+- **Backend / API:** Python, FastAPI, Uvicorn, Pydantic
+- **Lokalne modele (Ollama):** `llama3.1:latest` (klasyfikacja JSON + szkic maila), `bge-m3:latest` (embeddingi)
+- **RAG i PDF:** ChromaDB (lokalnie w `data/chroma_db/`, `cosine`), `pypdf`, ReportLab (`generate_pdfs.py`)
+- **Baza operacyjna:** SQLite (`data/inventory.db`, tryb read-only w aplikacji)
+- **Interfejs:** `static/index.html`
 
-## Uruchomienie lokalne (Windows / PowerShell)
-
-### 1. Wymagania wstępne
-* Zainstalowany Python (projekt rozwijany na wersji 3.14) oraz [Ollama](https://ollama.com/).
-* Pobrane lokalne modele:
-```powershell
-ollama pull llama3.1:latest
-ollama pull bge-m3:latest
-```
-
-### 2. Instalacja i przygotowanie danych
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python seed_db.py
-python ingest.py
-```
-
-### 3. Start aplikacji i panelu WWW
-```powershell
-uvicorn app:app --reload
-```
-Otwórz w przeglądarce: `http://127.0.0.1:8000` (dokumentacja API FastAPI: `http://127.0.0.1:8000/docs`).
-
-### 4. Uruchomienie ewaluacji
-```powershell
-python eval.py
-# lub szybki test bez generowania szkiców e-mail:
-python eval.py --no-draft
-```
-
-## Struktura głównych plików
-
+## Struktura projektu
 ```text
 asystent_budopro/
-├── app.py                  # Backend FastAPI + serwowanie panelu WWW i PDF-ów
-├── rag_engine.py           # Klasyfikacja, regex encji, RAG, SQLite RO, szkice
-├── seed_db.py              # Tworzenie i zasilenie bazy SQLite (dane przykładowe)
-├── ingest.py               # Indeksowanie PDF-ów do lokalnej ChromaDB
-├── static/
-│   └── index.html          # Interfejs WWW (Tailwind CSS)
-├── data/
-│   └── pdfs/               # 4 przykładowe dokumenty firmowe BudoPro
-├── test_cases.json         # Zestaw 18 przypadków ewaluacyjnych
-├── eval.py                 # Skrypt pomiarowy jakości i czasu odpowiedzi
-├── eval_report.json        # Raport z ostatniego przebiegu ewaluacji
-├── requirements.txt        # Zależności Pythona
-└── README.md
-```
-
-## Zastrzeżenie
-
-Wszystkie nazwy firm, produkty, stany magazynowe, numery zleceń oraz dokumenty PDF w projekcie są **fikcyjne** i służą wyłącznie celom demonstracyjnym.
+├── app.py                  # serwer FastAPI i endpointy REST / PDF
+├── rag_engine.py           # potok AI: klasyfikacja JSON, RAG, SQLite (RO), szkic maila
+├── ingest.py               # podział PDF-ów (pypdf) i indeksowanie w ChromaDB
+├── seed_db.py              # utworzenie i zasilenie bazy SQLite (data/inventory.db)
+├── generate_pdfs.py        # generator fikcyjnych PDF-ów (ReportLab)
+├── eval.py                 # skrypt ewaluacyjny
+├── test_cases.json         # 18 testowych wiadomości klientów
+├── eval_report.json        # zapisany raport z ostatniego uruchomienia eval.py
+├── requirements.txt        # zależności Pythona
