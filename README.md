@@ -12,7 +12,11 @@ W składach budowlanych i hurtowniach duża część zgłoszeń to powtarzalne p
 System przyjmuje treść wiadomości klienta, wyciąga kluczowe dane, sprawdza lokalną bazę magazynu oraz poindeksowane PDF-y i przygotowuje **roboczy szkic odpowiedzi** z odniesieniem do konkretnych plików i stron. **Nie wysyła maili samodzielnie** — każdą odpowiedź zatwierdza pracownik (`human_review_required: true`).
 
 ## Demo wideo
-- **Film prezentacyjny (~1–1,5 min):** *(w przygotowaniu — link zostanie dodany po nagraniu)*
+
+Kliknij miniaturkę poniżej, aby obejrzeć krótkie demo działania Asystenta BudoPro:
+
+[![Obejrzyj demo Asystenta BudoPro](https://img.youtube.com/vi/6bR94U8DmHU/hqdefault.jpg)](https://youtu.be/6bR94U8DmHU)
+
 
 ## Jak to działa (podejście hybrydowe: LLM + regex + SQLite)
 
